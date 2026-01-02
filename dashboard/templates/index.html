@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real Estate Scraper Dashboard</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+        }
+
+        .controls h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.5em;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 600;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .scrapers {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 25px;
+        }
+
+        .scraper-card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            transition: transform 0.3s ease;
+        }
+
+        .scraper-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .scraper-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .scraper-title {
+            font-size: 1.3em;
+            color: #333;
+            font-weight: 700;
+        }
+
+        .status-badge {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-idle {
+            background: #e0e0e0;
+            color: #666;
+        }
+
+        .status-running {
+            background: #fff3cd;
+            color: #856404;
+            animation: pulse 2s infinite;
+        }
+
+        .status-completed {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.6; }
+        }
+
+        .scraper-info {
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 2px solid #f0f0f0;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            color: #666;
+        }
+
+        .info-label {
+            font-weight: 600;
+        }
+
+        .info-value {
+            color: #333;
+        }
+
+        .message-box {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            font-size: 0.9em;
+            color: #555;
+            min-height: 50px;
+        }
+
+        .stats-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-top: 30px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2em;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏠 Real Estate Scraper Dashboard</h1>
+            <p>UAE Property Listings - PropertyFinder, Bayut & Dubizzle</p>
+        </div>
+
+        <div class="controls">
+            <h2>Control Panel</h2>
+            <div class="button-group">
+                <button class="btn-primary" onclick="scrapeSource('property_finder')">
+                    Scrape PropertyFinder
+                </button>
+                <button class="btn-secondary" onclick="scrapeSource('bayut')">
+                    Scrape Bayut
+                </button>
+                <button class="btn-success" onclick="scrapeSource('dubizzle')">
+                    Scrape Dubizzle
+                </button>
+                <button class="btn-primary" onclick="scrapeAll()" style="flex: 2;">
+                    🚀 Scrape All Sites
+                </button>
+            </div>
+        </div>
+
+        <div class="scrapers">
+            <div class="scraper-card" id="card-property_finder">
+                <div class="scraper-header">
+                    <div class="scraper-title">PropertyFinder.ae</div>
+                    <div class="status-badge status-idle" id="status-property_finder">IDLE</div>
+                </div>
+                <div class="scraper-info">
+                    <div class="info-row">
+                        <span class="info-label">Records Scraped:</span>
+                        <span class="info-value" id="records-property_finder">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Last Run:</span>
+                        <span class="info-value" id="lastrun-property_finder">Never</span>
+                    </div>
+                </div>
+                <div class="message-box" id="message-property_finder">
+                    Ready to scrape
+                </div>
+            </div>
+
+            <div class="scraper-card" id="card-bayut">
+                <div class="scraper-header">
+                    <div class="scraper-title">Bayut.com</div>
+                    <div class="status-badge status-idle" id="status-bayut">IDLE</div>
+                </div>
+                <div class="scraper-info">
+                    <div class="info-row">
+                        <span class="info-label">Records Scraped:</span>
+                        <span class="info-value" id="records-bayut">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Last Run:</span>
+                        <span class="info-value" id="lastrun-bayut">Never</span>
+                    </div>
+                </div>
+                <div class="message-box" id="message-bayut">
+                    Ready to scrape
+                </div>
+            </div>
+
+            <div class="scraper-card" id="card-dubizzle">
+                <div class="scraper-header">
+                    <div class="scraper-title">Dubizzle.com</div>
+                    <div class="status-badge status-idle" id="status-dubizzle">IDLE</div>
+                </div>
+                <div class="scraper-info">
+                    <div class="info-row">
+                        <span class="info-label">Records Scraped:</span>
+                        <span class="info-value" id="records-dubizzle">0</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Last Run:</span>
+                        <span class="info-value" id="lastrun-dubizzle">Never</span>
+                    </div>
+                </div>
+                <div class="message-box" id="message-dubizzle">
+                    Ready to scrape
+                </div>
+            </div>
+        </div>
+
+        <div class="stats-container">
+            <h2>Statistics</h2>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="total-records">0</div>
+                    <div class="stat-label">Total Records</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="active-sources">0</div>
+                    <div class="stat-label">Active Scrapers</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="completed-runs">0</div>
+                    <div class="stat-label">Completed Runs</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+
+        // Update status on connection
+        socket.on('connect', function() {
+            console.log('Connected to server');
+            loadStatus();
+        });
+
+        // Listen for status updates
+        socket.on('status_update', function(data) {
+            console.log('Status update:', data);
+            updateScraper(data.source, data.status, data.message, data.records || 0);
+        });
+
+        function updateScraper(source, status, message, records) {
+            const statusBadge = document.getElementById(`status-${source}`);
+            const messageBox = document.getElementById(`message-${source}`);
+            const recordsSpan = document.getElementById(`records-${source}`);
+            const lastRunSpan = document.getElementById(`lastrun-${source}`);
+
+            // Update status badge
+            statusBadge.className = `status-badge status-${status}`;
+            statusBadge.textContent = status.toUpperCase();
+
+            // Update message
+            messageBox.textContent = message;
+
+            // Update records
+            if (records > 0) {
+                recordsSpan.textContent = records;
+                lastRunSpan.textContent = new Date().toLocaleString();
+            }
+
+            // Update stats
+            updateStats();
+        }
+
+        function updateStats() {
+            let totalRecords = 0;
+            let activeSources = 0;
+            let completedRuns = 0;
+
+            ['property_finder', 'bayut', 'dubizzle'].forEach(source => {
+                const records = parseInt(document.getElementById(`records-${source}`).textContent);
+                const status = document.getElementById(`status-${source}`).textContent.toLowerCase();
+                
+                totalRecords += records;
+                if (status === 'running') activeSources++;
+                if (status === 'completed') completedRuns++;
+            });
+
+            document.getElementById('total-records').textContent = totalRecords;
+            document.getElementById('active-sources').textContent = activeSources;
+            document.getElementById('completed-runs').textContent = completedRuns;
+        }
+
+        function loadStatus() {
+            fetch('/api/status')
+                .then(response => response.json())
+                .then(data => {
+                    Object.keys(data.status).forEach(source => {
+                        const status = data.status[source];
+                        const result = data.results[source];
+                        
+                        if (result) {
+                            updateScraper(
+                                source,
+                                status,
+                                result.message || 'Ready',
+                                result.records || 0
+                            );
+                        }
+                    });
+                });
+        }
+
+        function scrapeSource(source) {
+            fetch('/api/scrape', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    sources: [source]
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('Scrape started:', data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to start scraper');
+            });
+        }
+
+        function scrapeAll() {
+            fetch('/api/scrape', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    sources: ['property_finder', 'bayut', 'dubizzle']
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                console.log('All scrapers started:', data);
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                alert('Failed to start scrapers');
+            });
+        }
+
+        // Load initial status
+        loadStatus();
+    </script>
+</body>
+</html>

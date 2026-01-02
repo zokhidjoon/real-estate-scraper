@@ -1,0 +1,95 @@
+# Real Estate Scraper Configuration
+
+# General Settings
+general:
+  output_dir: "data"
+  log_dir: "logs"
+  max_retries: 3
+  timeout: 30
+  delay_between_requests: 2  # seconds
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+
+# Google Sheets Configuration
+google_sheets:
+  credentials_file: "config/credentials.json"
+  spreadsheet_name: "Real Estate Scraper Data"
+  sheet_names:
+    property_finder: "PropertyFinder"
+    bayut: "Bayut"
+    dubizzle: "Dubizzle"
+
+# Scraper Configurations
+scrapers:
+  property_finder:
+    enabled: true
+    base_url: "https://www.propertyfinder.ae"
+    search_url: "https://www.propertyfinder.ae/en/search?c=2&fu=0&l=4626&ob=mr&page={page}"
+    max_pages: 5
+    selectors:
+      listing_container: "div[data-testid='property-card']"
+      title: "h2[aria-label]"
+      price: "span[aria-label*='Price']"
+      location: "div[data-testid='property-card-location']"
+      bedrooms: "span[aria-label*='Bedroom']"
+      bathrooms: "span[aria-label*='Bathroom']"
+      area: "span[aria-label*='Area']"
+      property_type: "span[data-testid='property-type']"
+      link: "a[data-testid='property-card-link']"
+      agent: "div[data-testid='agent-name']"
+      date: "span[data-testid='posted-date']"
+  
+  bayut:
+    enabled: true
+    base_url: "https://www.bayut.com"
+    search_url: "https://www.bayut.com/for-sale/property/dubai/?page={page}"
+    max_pages: 5
+    selectors:
+      listing_container: "article[data-testid='property-card']"
+      title: "h2[aria-label]"
+      price: "span[aria-label*='Price']"
+      location: "div[aria-label*='Location']"
+      bedrooms: "span[aria-label*='Bedroom']"
+      bathrooms: "span[aria-label*='Bathroom']"
+      area: "span[aria-label*='Area']"
+      property_type: "div[class*='property-type']"
+      link: "a[href*='/property/']"
+      agent: "div[class*='agent-name']"
+      date: "span[aria-label*='date']"
+  
+  dubizzle:
+    enabled: true
+    base_url: "https://dubai.dubizzle.com"
+    search_url: "https://dubai.dubizzle.com/property-for-sale/?page={page}"
+    max_pages: 5
+    selectors:
+      listing_container: "div[class*='listing']"
+      title: "h2"
+      price: "span[class*='price']"
+      location: "span[class*='location']"
+      bedrooms: "span[class*='bedroom']"
+      bathrooms: "span[class*='bathroom']"
+      area: "span[class*='area']"
+      property_type: "span[class*='type']"
+      link: "a[href*='/property/']"
+      agent: "div[class*='agent']"
+      date: "span[class*='date']"
+
+# Data Schema
+data_schema:
+  columns:
+    - property_id
+    - title
+    - price
+    - currency
+    - location
+    - property_type
+    - bedrooms
+    - bathrooms
+    - area_sqft
+    - furnishing
+    - listing_date
+    - agent_name
+    - phone
+    - url
+    - source
+    - scraped_at
